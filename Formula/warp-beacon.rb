@@ -2,7 +2,7 @@ class WarpBeacon < Formula
   desc "Minimal TLS beacon for Cloudflare WARP managed networks"
   homepage "https://github.com/guocity/cloudflare_warp_tls_beacon"
   version "0.1.0"
-  url "https://github.com/guocity/cloudflare_warp_tls_beacon/releases/download/v0.1.0/warp-beacon-v0.1.0-arm64-apple-darwin.tar.gz"
+  url "https://github.com/guocity/homebrew-warp-beacon/releases/download/v0.1.0/warp-beacon-v0.1.0-arm64-apple-darwin.tar.gz"
   sha256 "a535fdd7faced50d624c18957d97c01ccd5301f05d0b0567febc758673b8ec48"
 
   depends_on arch: :arm64
