@@ -1,9 +1,10 @@
 class WarpBeacon < Formula
   desc "Minimal TLS beacon for Cloudflare WARP managed networks"
   homepage "https://github.com/guocity/cloudflare_warp_tls_beacon"
-  version "0.1.2"
-  url "https://github.com/guocity/homebrew-warp-beacon/releases/download/v0.1.2/warp-beacon-v0.1.2-arm64-apple-darwin.tar.gz"
-  sha256 "f583bda11ba3950d1ee8245643fcc5dfa95951d47c401ae82cb4bfdd2005e294"
+  version "0.1.3"
+  url "https://github.com/guocity/homebrew-warp-beacon/releases/download/v0.1.3/warp-beacon-v0.1.3-arm64-apple-darwin.tar.gz"
+  # Placeholder — release.sh recomputes and substitutes the real sha256.
+  sha256 "3ef93b88d3282d5aa45af7ea4d2c25a9051926893cb6b051ef8535df2b69ca60"
 
   depends_on arch: :arm64
   depends_on :macos
@@ -14,9 +15,11 @@ class WarpBeacon < Formula
 
   service do
     # No address argument: the beacon binds 0.0.0.0:18443 (so startup never
-    # fails with "address not available") and auto-derives the dashboard
-    # endpoint <lan-subnet>.250 on its own. Nothing to configure.
+    # fails with "address not available"), auto-adds the <subnet>.250 alias to
+    # the LAN interface, and advertises that as the dashboard endpoint.
+    # require_root so the service can add the alias (needs root).
     run [opt_bin/"warp-beacon"]
+    require_root true
     keep_alive true
     working_dir var/"warp-beacon"
     log_path var/"warp-beacon/beacon.log"
@@ -25,19 +28,16 @@ class WarpBeacon < Formula
 
   def caveats
     <<~EOS
-      Start it as a background service (restarts at login):
-        brew services start warp-beacon
+      Start it as a root background service (root is required so it can add the
+      <subnet>.250 alias to your LAN interface):
+        sudo brew services start warp-beacon
 
-      The beacon binds 0.0.0.0:18443 and prints the exact line to register in
-      Cloudflare Zero Trust (Settings > WARP Client > Managed networks). Read it
-      from the log after starting:
+      The beacon binds 0.0.0.0:18443, adds <your-LAN-subnet>.250 (e.g.
+      192.168.18.250) as an alias, and advertises that as the endpoint — so it
+      is never this machine's primary IP, and other hosts can reach it. Read the
+      exact line to register in Cloudflare Zero Trust
+      (Settings > WARP Client > Managed networks) from the log:
         grep -A2 "Host and Port" #{var}/warp-beacon/beacon.log
-
-      It auto-advertises <your-LAN-subnet>.250 (e.g. 192.168.18.250:18443) so the
-      endpoint is never this machine's primary IP. For WARP to actually reach
-      that .250 address, it must exist on your interface. Add it (root) with the
-      helper from the source repo, which also re-adds it at boot:
-        https://github.com/guocity/cloudflare_warp_tls_beacon  (alias-beacon.sh)
 
       Paste the 64-hex SHA-256 (NOT the colon-separated form). To reprint it:
         cd #{var}/warp-beacon && warp-beacon fingerprint
